@@ -134,11 +134,32 @@ const Admin = () => {
             key={car._id}
             className="rounded-xl border border-borderColor bg-white p-5 flex flex-col lg:flex-row gap-6"
           >
-            <img
-              src={car.image}
-              alt=""
-              className="w-full lg:w-60 h-44 object-cover rounded-lg"
-            />
+            <div className="w-full lg:w-60 shrink-0 flex flex-col gap-2">
+              <img
+                src={car.image}
+                alt=""
+                className="w-full h-44 object-cover rounded-lg"
+              />
+              {car.gallery?.length > 0 && (
+                <div className="grid grid-cols-4 gap-1.5">
+                  {car.gallery.map((src, idx) => (
+                    <a
+                      key={idx}
+                      href={src}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block rounded overflow-hidden border border-borderColor/60"
+                    >
+                      <img
+                        src={src}
+                        alt=""
+                        className="w-full h-11 object-cover hover:opacity-80 transition"
+                      />
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <div className="flex-1 flex flex-col gap-3">
               <div>

@@ -35,28 +35,38 @@ export const addCar = async (req, res) => {
     const { _id } = req.user;
     const car = JSON.parse(req.body.carData);
 
-    const imageFile = req.files?.image?.[0];
+    const carImages = [
+      ...(req.files?.images || []),
+      ...(req.files?.image || []),
+    ];
     const registrationFile = req.files?.registration?.[0];
     const insuranceFile = req.files?.insurance?.[0];
 
-    if (!imageFile || !registrationFile || !insuranceFile) {
+    if (carImages.length === 0 || !registrationFile || !insuranceFile) {
       return res.json({
         success: false,
-        message: "Car image, registration, and insurance are all required",
+        message: "At least one car photo, registration, and insurance are required",
       });
     }
 
-    const [image, registration, insurance] = await Promise.all([
-      uploadToImageKit(imageFile, "/cars", [
-        { width: 1280, quality: "auto", format: "webp" },
-      ]),
+    const [uploadedImages, registration, insurance] = await Promise.all([
+      Promise.all(
+        carImages.map((file) =>
+          uploadToImageKit(file, "/cars", [
+            { width: 1280, quality: "auto", format: "webp" },
+          ])
+        )
+      ),
       uploadToImageKit(registrationFile, "/cars/docs"),
       uploadToImageKit(insuranceFile, "/cars/docs"),
     ]);
 
+    const [image, ...gallery] = uploadedImages;
+
     await Car.create({
       ...car,
       image,
+      gallery,
       owner: _id,
       isApproved: false,
       documents: { registration, insurance },

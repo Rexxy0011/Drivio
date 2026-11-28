@@ -19,6 +19,7 @@ ownerRouter.post(
   protect,
   requireOwner,
   upload.fields([
+    { name: "images", maxCount: 6 },
     { name: "image", maxCount: 1 },
     { name: "registration", maxCount: 1 },
     { name: "insurance", maxCount: 1 },

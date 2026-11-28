@@ -8,14 +8,53 @@ import { useAppContext } from "../../context/AppContext";
 import toast from "react-hot-toast";
 
 const DESCRIPTION_MIN = 40;
+const MAX_IMAGES = 6;
 const brandList = Object.keys(carBrands);
 
 const AddCar = () => {
   const { axios, currency } = useAppContext();
 
-  const [image, setImage] = useState(null);
+  const [images, setImages] = useState([]);
   const [registration, setRegistration] = useState(null);
   const [insurance, setInsurance] = useState(null);
+
+  const handleAddImages = (e) => {
+    const selected = Array.from(e.target.files || []);
+    if (selected.length === 0) return;
+    setImages((prev) => {
+      const remaining = MAX_IMAGES - prev.length;
+      if (remaining <= 0) {
+        toast.error(`You can upload up to ${MAX_IMAGES} photos`);
+        return prev;
+      }
+      if (selected.length > remaining) {
+        toast(`Only the first ${remaining} photo(s) were added (max ${MAX_IMAGES})`);
+      }
+      const next = selected.slice(0, remaining).map((file) => ({
+        file,
+        preview: URL.createObjectURL(file),
+      }));
+      return [...prev, ...next];
+    });
+    e.target.value = "";
+  };
+
+  const handleRemoveImage = (index) => {
+    setImages((prev) => {
+      const removed = prev[index];
+      if (removed?.preview) URL.revokeObjectURL(removed.preview);
+      return prev.filter((_, i) => i !== index);
+    });
+  };
+
+  const handleSetCover = (index) => {
+    if (index === 0) return;
+    setImages((prev) => {
+      const copy = [...prev];
+      const [chosen] = copy.splice(index, 1);
+      return [chosen, ...copy];
+    });
+  };
   const [car, setCar] = useState({
     brand: "",
     model: "",
@@ -72,15 +111,15 @@ const AddCar = () => {
       return;
     }
 
-    if (!image || !registration || !insurance) {
-      toast.error("Upload car photo, registration, and insurance");
+    if (images.length === 0 || !registration || !insurance) {
+      toast.error("Upload at least one car photo, registration, and insurance");
       return;
     }
 
     setIsLoading(true);
     try {
       const formData = new FormData();
-      formData.append("image", image);
+      images.forEach(({ file }) => formData.append("images", file));
       formData.append("registration", registration);
       formData.append("insurance", insurance);
       formData.append("carData", JSON.stringify(car));
@@ -88,7 +127,8 @@ const AddCar = () => {
       const { data } = await axios.post("/api/owner/add-car", formData);
       if (data.success) {
         toast.success(data.message);
-        setImage(null);
+        images.forEach(({ preview }) => URL.revokeObjectURL(preview));
+        setImages([]);
         setRegistration(null);
         setInsurance(null);
         setCar({
@@ -127,22 +167,75 @@ const AddCar = () => {
         onSubmit={onSubmitHandler}
         className="flex flex-col gap-5 text-gray-500 text-sm mt-6 max-w-xl"
       >
-        <div className="flex items-center gap-2 w-full">
-          <label htmlFor="car-image">
-            <img
-              src={image ? URL.createObjectURL(image) : assets.upload_icon}
-              className="h-14 rounded cursor-pointer"
-              alt="upload"
-            />
-            <input
-              type="file"
-              id="car-image"
-              accept="image/*"
-              hidden
-              onChange={(e) => setImage(e.target.files[0])}
-            />
-          </label>
-          <p className="text-sm text-gray-500">Upload a picture of your car</p>
+        <div className="flex flex-col gap-3 w-full">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium text-gray-700">
+              Car photos ({images.length}/{MAX_IMAGES})
+            </p>
+            <p className="text-xs text-gray-400">
+              First photo is the cover image
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+            {images.map((item, idx) => (
+              <div
+                key={item.preview}
+                className="relative group rounded-lg overflow-hidden border border-borderColor h-24 bg-light"
+              >
+                <img
+                  src={item.preview}
+                  alt={`Car photo ${idx + 1}`}
+                  className="w-full h-full object-cover"
+                />
+                {idx === 0 ? (
+                  <span className="absolute bottom-1 left-1 bg-primary text-white text-[10px] px-1.5 py-0.5 rounded">
+                    Cover
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleSetCover(idx)}
+                    className="absolute bottom-1 left-1 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition cursor-pointer"
+                  >
+                    Set cover
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleRemoveImage(idx)}
+                  aria-label="Remove photo"
+                  className="absolute top-1 right-1 bg-black/70 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs leading-none cursor-pointer"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+
+            {images.length < MAX_IMAGES && (
+              <label
+                htmlFor="car-images"
+                className="h-24 rounded-lg border border-dashed border-borderColor hover:border-primary flex flex-col items-center justify-center gap-1 cursor-pointer bg-light/50 transition"
+              >
+                <img
+                  src={assets.upload_icon}
+                  className="h-8 opacity-80"
+                  alt="upload"
+                />
+                <span className="text-xs text-gray-500">
+                  {images.length === 0 ? "Add photos" : "Add more"}
+                </span>
+                <input
+                  type="file"
+                  id="car-images"
+                  accept="image/*"
+                  multiple
+                  hidden
+                  onChange={handleAddImages}
+                />
+              </label>
+            )}
+          </div>
         </div>
 
         {/* car brand & model */}
