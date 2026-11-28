@@ -91,6 +91,9 @@ export const toggleCarAvailability = async (req, res) => {
     const { _id } = req.user;
     const { carId } = req.body;
     const car = await Car.findById(carId);
+    if (!car) {
+      return res.json({ success: false, message: "Car not found" });
+    }
 
     // checking if the car belongs to the owner
 
@@ -115,6 +118,9 @@ export const deleteCar = async (req, res) => {
     const { _id } = req.user;
     const { carId } = req.body;
     const car = await Car.findById(carId);
+    if (!car) {
+      return res.json({ success: false, message: "Car not found" });
+    }
 
     // checking if the car belongs to the owner
 
@@ -153,10 +159,15 @@ export const getDashboardData = async (req, res) => {
       status: "confirmed",
     });
 
-    // calculate monthly revenue
+    // calculate monthly revenue (current calendar month)
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const monthlyRevenue = bookings
-      .slice()
-      .filter((booking) => booking.status === "confirmed")
+      .filter(
+        (booking) =>
+          booking.status === "confirmed" &&
+          new Date(booking.createdAt) >= startOfMonth
+      )
       .reduce((acc, booking) => acc + booking.price, 0);
 
     const dashboardData = {

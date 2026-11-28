@@ -84,6 +84,17 @@ export const bookCar = async (req, res) => {
 
     const pickup = new Date(pickupDate);
     const returned = new Date(returnDate);
+    if (Number.isNaN(pickup.getTime()) || Number.isNaN(returned.getTime())) {
+      return res.json({ success: false, message: "Invalid date range" });
+    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (pickup < today) {
+      return res.json({
+        success: false,
+        message: "Pick-up date cannot be in the past",
+      });
+    }
     const noOfDays = Math.ceil((returned - pickup) / (1000 * 60 * 60 * 24));
     if (noOfDays <= 0) {
       return res.json({ success: false, message: "Invalid date range" });
@@ -154,8 +165,8 @@ export const getOwnerBookings = async (req, res) => {
     }
 
     const bookings = await Booking.find({ owner: req.user._id })
-      .populate("car user")
-      .select("-user.password")
+      .populate("car")
+      .populate("user", "-password")
       .sort({ createdAt: -1 });
 
     res.json({ success: true, bookings });
