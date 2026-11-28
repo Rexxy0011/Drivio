@@ -2,11 +2,13 @@ import React, { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import { assets } from "../assets/assets";
 
 const AdminLogin = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const onSubmit = async (e) => {
@@ -62,13 +64,27 @@ const AdminLogin = () => {
 
         <div className="flex flex-col gap-1.5">
           <label className="text-sm text-gray-600">Password</label>
-          <input
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="border border-borderColor rounded-lg px-3 py-2.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-          />
+          <div className="relative">
+            <input
+              type={showPassword ? "text" : "password"}
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full border border-borderColor rounded-lg px-3 py-2.5 pr-10 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer p-1 opacity-70 hover:opacity-100"
+            >
+              <img
+                src={showPassword ? assets.eye_close_icon : assets.eye_icon}
+                alt=""
+                className="w-4 h-4"
+              />
+            </button>
+          </div>
         </div>
 
         <button
