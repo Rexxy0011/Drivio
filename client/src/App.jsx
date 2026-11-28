@@ -13,6 +13,7 @@ import ManageCars from "./Pages/owner/ManageCars";
 import ManageBookings from "./Pages/owner/ManageBookings";
 import AdminLogin from "./Pages/AdminLogin";
 import Admin from "./Pages/Admin";
+import ResetPassword from "./Pages/ResetPassword";
 import Login from "./components/Login";
 import { Toaster } from "react-hot-toast";
 import { useAppContext } from "./context/AppContext";
@@ -37,6 +38,10 @@ const App = () => {
         <Route path="/car-details/:id" element={<CarDetails />} />
         <Route path="/cars" element={<Cars />} />
         <Route path="/my-bookings" element={<MyBookings />} />
+        <Route
+          path="/reset-password/:userId/:token"
+          element={<ResetPassword />}
+        />
         <Route path="/owner" element={<Layout />}>
           <Route index element={<Dashboard />} />
           <Route path="add-car" element={<AddCar />} />
