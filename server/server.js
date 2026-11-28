@@ -26,6 +26,13 @@ app.use("/api/bookings", bookingRouter);
 app.use("/api/payments", paymentRouter);
 app.use("/api/admin", adminRouter);
 
+app.use((err, req, res, _next) => {
+  console.error("Server error:", err.message);
+  res
+    .status(err.status || 400)
+    .json({ success: false, message: err.message || "Request failed" });
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () =>
   console.log(`server running on port ${PORT}

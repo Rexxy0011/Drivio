@@ -74,7 +74,7 @@ export const addCar = async (req, res) => {
 
     res.json({
       success: true,
-      message: "Listing submitted — waiting for admin approval",
+      message: "Listing submitted",
     });
   } catch (error) {
     console.error(error.message);
