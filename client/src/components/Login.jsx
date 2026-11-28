@@ -6,12 +6,14 @@ import { assets } from "../assets/assets";
 
 const Login = () => {
   const { setShowLogin, axios, setToken, navigate } = useAppContext();
+  // "login" | "register" | "forgot" | "reset"
   const [state, setState] = useState("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [devOtp, setDevOtp] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [resetPath, setResetPath] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const onSubmitHandler = async (event) => {
@@ -25,7 +27,28 @@ const Login = () => {
         });
         if (data.success) {
           toast.success(data.message);
-          setResetPath(data.resetPath || "");
+          setDevOtp(data.devOtp || "");
+          setOtp("");
+          setPassword("");
+          setState("reset");
+        } else {
+          toast.error(data.message);
+        }
+        return;
+      }
+
+      if (state === "reset") {
+        const { data } = await axios.post("/api/user/reset-password", {
+          email,
+          otp,
+          newPassword: password,
+        });
+        if (data.success) {
+          toast.success(data.message);
+          setOtp("");
+          setDevOtp("");
+          setPassword("");
+          setState("login");
         } else {
           toast.error(data.message);
         }
@@ -53,6 +76,15 @@ const Login = () => {
     }
   };
 
+  const headingSuffix =
+    state === "login"
+      ? "Login"
+      : state === "register"
+        ? "Sign Up"
+        : state === "forgot"
+          ? "Forgot Password"
+          : "Reset Password";
+
   return (
     <div
       onClick={() => setShowLogin(false)}
@@ -63,15 +95,8 @@ const Login = () => {
         onClick={(e) => e.stopPropagation()}
         className="flex flex-col gap-4 m-auto items-start p-8 py-12 w-80 sm:w-[352px] text-gray-500 rounded-lg shadow-xl border border-gray-200 bg-white"
       >
-        <p className="text-2xl font-medium m-auto">
-          <span className="text-primary">
-            {state === "forgot" ? "Reset" : "User"}
-          </span>{" "}
-          {state === "login"
-            ? "Login"
-            : state === "register"
-              ? "Sign Up"
-              : "Password"}
+        <p className="text-2xl font-medium m-auto text-center">
+          <span className="text-primary">User</span> {headingSuffix}
         </p>
 
         {state === "register" && (
@@ -88,31 +113,55 @@ const Login = () => {
           </div>
         )}
 
-        <div className="w-full ">
+        <div className="w-full">
           <p>Email</p>
           <input
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (resetPath) setResetPath("");
-            }}
+            onChange={(e) => setEmail(e.target.value)}
             value={email}
             placeholder="type here"
-            className="border border-gray-200 rounded w-full p-2 mt-1 outline-primary"
+            disabled={state === "reset"}
+            className="border border-gray-200 rounded w-full p-2 mt-1 outline-primary disabled:bg-gray-100 disabled:text-gray-500"
             type="email"
             required
           />
         </div>
 
+        {state === "reset" && devOtp && (
+          <div className="w-full rounded-md bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800">
+            <p className="font-medium">Demo Reset Code (valid 10 min):</p>
+            <p className="text-base font-bold tracking-widest text-primary mt-1">
+              {devOtp}
+            </p>
+          </div>
+        )}
+
+        {state === "reset" && (
+          <div className="w-full">
+            <p>6-Digit Code</p>
+            <input
+              onChange={(e) => setOtp(e.target.value)}
+              value={otp}
+              placeholder="Enter 6-digit code"
+              maxLength={6}
+              inputMode="numeric"
+              className="border border-gray-200 rounded w-full p-2 mt-1 outline-primary tracking-widest"
+              type="text"
+              required
+            />
+          </div>
+        )}
+
         {state !== "forgot" && (
-          <div className="w-full ">
+          <div className="w-full">
             <div className="flex items-center justify-between">
-              <p>Password</p>
+              <p>{state === "reset" ? "New Password" : "Password"}</p>
               {state === "login" && (
                 <button
                   type="button"
                   onClick={() => {
                     setState("forgot");
-                    setResetPath("");
+                    setDevOtp("");
+                    setOtp("");
                   }}
                   className="text-xs text-primary hover:underline cursor-pointer"
                 >
@@ -124,7 +173,9 @@ const Login = () => {
               <input
                 onChange={(e) => setPassword(e.target.value)}
                 value={password}
-                placeholder="type here"
+                placeholder={
+                  state === "reset" ? "At least 6 characters" : "type here"
+                }
                 className="border border-gray-200 rounded w-full p-2 pr-10 outline-primary"
                 type={showPassword ? "text" : "password"}
                 required
@@ -145,29 +196,15 @@ const Login = () => {
           </div>
         )}
 
-        {state === "forgot" && resetPath && (
-          <div className="w-full rounded-md bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800 space-y-2">
-            <p className="font-medium">Demo mode: reset link ready (15 min)</p>
-            <button
-              type="button"
-              onClick={() => {
-                setShowLogin(false);
-                navigate(resetPath);
-              }}
-              className="text-primary underline font-medium cursor-pointer"
-            >
-              Open Reset Password Page →
-            </button>
-          </div>
-        )}
-
-        {state === "forgot" ? (
+        {state === "forgot" || state === "reset" ? (
           <p>
             Remembered your password?{" "}
             <span
               onClick={() => {
                 setState("login");
-                setResetPath("");
+                setOtp("");
+                setDevOtp("");
+                setPassword("");
               }}
               className="text-primary cursor-pointer"
             >
@@ -205,8 +242,10 @@ const Login = () => {
             : state === "register"
               ? "Create Account"
               : state === "forgot"
-                ? "Send Reset Link"
-                : "Login"}
+                ? "Send Reset Code"
+                : state === "reset"
+                  ? "Reset Password"
+                  : "Login"}
         </button>
       </form>
     </div>

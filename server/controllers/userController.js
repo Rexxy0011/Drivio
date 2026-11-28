@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import User from "../models/User.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
@@ -83,12 +84,12 @@ export const getCars = async (req, res) => {
   }
 };
 
-// Forgot password — generates a 15-minute one-time reset JWT (demo mode returns resetPath)
-export const forgotPassword = async (req, res) => {
+// Step 1 — Request 6-digit password reset OTP
+export const sendResetOtp = async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) {
-      return res.json({ success: false, message: "Please enter your email" });
+      return res.json({ success: false, message: "Email is required" });
     }
 
     const user = await User.findOne({ email });
@@ -99,74 +100,78 @@ export const forgotPassword = async (req, res) => {
       });
     }
 
-    const secret = process.env.JWT_SECRET + user.password;
-    const resetToken = jwt.sign(
-      { userId: user._id.toString(), purpose: "password-reset" },
-      secret,
-      { expiresIn: "15m" }
-    );
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    user.resetOtp = await bcrypt.hash(otp, 10);
+    user.resetOtpExpireAt = Date.now() + 10 * 60 * 1000;
+    await user.save();
 
-    const resetPath = `/reset-password/${user._id}/${resetToken}`;
-    console.log(`[Password Reset Demo Link] ${resetPath}`);
+    // TODO: Send `otp` via Nodemailer / Resend in production
+    console.log(`[Password Reset OTP] ${email}: ${otp}`);
 
-    return res.json({
+    const response = {
       success: true,
-      message: "Password reset link generated (valid for 15 minutes)",
-      resetPath,
-    });
+      message: "Reset code generated (valid for 10 minutes)",
+    };
+    if (process.env.DEMO_RESET_OTP !== "false") {
+      response.devOtp = otp;
+    }
+    return res.json(response);
   } catch (error) {
     console.error(error.message);
     return res.json({ success: false, message: error.message });
   }
 };
 
-// Reset password — verifies one-time JWT signed with current password hash
+// Step 2 — Verify 6-digit OTP & reset password
 export const resetPassword = async (req, res) => {
   try {
-    const { userId, token, password } = req.body;
+    const { email, otp, newPassword } = req.body;
 
-    if (!userId || !token || !password || password.length < 6) {
+    if (!email || !otp || !newPassword) {
+      return res.json({
+        success: false,
+        message: "Email, code, and new password are required",
+      });
+    }
+
+    if (newPassword.length < 6) {
       return res.json({
         success: false,
         message: "Password must be at least 6 characters",
       });
     }
 
-    const user = await User.findById(userId);
-    if (!user) {
+    const user = await User.findOne({ email });
+    if (!user || !user.resetOtp) {
       return res.json({
         success: false,
-        message: "Invalid or expired reset link",
+        message: "Invalid or expired reset code",
       });
     }
 
-    const secret = process.env.JWT_SECRET + user.password;
-    let decoded;
-    try {
-      decoded = jwt.verify(token, secret);
-    } catch {
+    if (user.resetOtpExpireAt < Date.now()) {
+      user.resetOtp = "";
+      user.resetOtpExpireAt = 0;
+      await user.save();
       return res.json({
         success: false,
-        message: "Invalid or expired reset link",
+        message: "Reset code has expired",
       });
     }
 
-    if (
-      decoded?.purpose !== "password-reset" ||
-      decoded?.userId !== user._id.toString()
-    ) {
-      return res.json({
-        success: false,
-        message: "Invalid or expired reset link",
-      });
+    const isValid = await bcrypt.compare(String(otp).trim(), user.resetOtp);
+    if (!isValid) {
+      return res.json({ success: false, message: "Invalid reset code" });
     }
 
-    user.password = await bcrypt.hash(password, 10);
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.resetOtp = "";
+    user.resetOtpExpireAt = 0;
     await user.save();
 
     return res.json({
       success: true,
-      message: "Password reset successful. Please log in.",
+      message: "Password reset successfully",
     });
   } catch (error) {
     console.error(error.message);

@@ -21,7 +21,9 @@ export const protect = async (req, res, next) => {
 
     if (!decoded?.userId) return unauthorized(res);
 
-    const user = await User.findById(decoded.userId).select("-password");
+    const user = await User.findById(decoded.userId).select(
+      "-password -resetOtp -resetOtpExpireAt"
+    );
     if (!user) return unauthorized(res);
 
     req.user = user;
