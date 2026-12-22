@@ -3,6 +3,7 @@ import User from "../models/User.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import Car from "../models/Car.js";
+import { DEMO_READ_ONLY_RESPONSE } from "../middleware/auth.js";
 
 // Generate JWT token
 const generateToken = (userId) => {
@@ -46,6 +47,12 @@ export const loginUser = async (req, res) => {
 
     if (!user) {
       return res.json({ success: false, message: "User not found" });
+    }
+    if (user.isDemo || user.role === "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Please use the Admin sign-in portal",
+      });
     }
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
@@ -100,6 +107,10 @@ export const sendResetOtp = async (req, res) => {
       });
     }
 
+    if (user.isDemo || user.role === "admin") {
+      return res.status(403).json(DEMO_READ_ONLY_RESPONSE);
+    }
+
     const otp = crypto.randomInt(100000, 1000000).toString();
     user.resetOtp = await bcrypt.hash(otp, 10);
     user.resetOtpExpireAt = Date.now() + 10 * 60 * 1000;
@@ -142,6 +153,9 @@ export const resetPassword = async (req, res) => {
     }
 
     const user = await User.findOne({ email });
+    if (user && (user.isDemo || user.role === "admin")) {
+      return res.status(403).json(DEMO_READ_ONLY_RESPONSE);
+    }
     if (!user || !user.resetOtp) {
       return res.json({
         success: false,

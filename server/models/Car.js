@@ -23,6 +23,7 @@ const carSchema = new mongoose.Schema(
     description: { type: String, required: true, minlength: 40 },
     isAvailable: { type: Boolean, default: true },
     isApproved: { type: Boolean, default: false },
+    isDemo: { type: Boolean, default: false },
     approvedAt: { type: Date },
     rejectionReason: { type: String },
     documents: {
