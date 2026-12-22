@@ -1,54 +1,39 @@
 # Drivio
 
-Drivio is a peer-to-peer car rental platform that streamlines how renters discover, book, and pay for vehicles across African cities. It offers verified listings, Flutterwave payments with automated refunds, and dedicated portals for both car owners and administrators.
+I built Drivio because renting a car across African cities still means dealership counters, endless paperwork, and surprise fees.
+I wanted a peer-to-peer rental platform where hosts verify once, renters book in minutes, and everything from payments to admin approvals works end to end.
 
-## Tech Stack
+Live demo: https://drivio-one.vercel.app  
+Admin demo (1-click Read-Only): https://drivio-one.vercel.app/admin/login
 
-- **Frontend (`client/`):** React 19, Vite 7, Tailwind CSS v4, React Router v7, Axios, Motion, Flutterwave React v3
-- **Backend (`server/`):** Node.js (ESM), Express 5, Mongoose 9 (MongoDB), JWT, bcrypt, Multer, ImageKit, Flutterwave
+## What it does
+- search cars by country, city, and live pick-up/return date availability
+- browse multi-photo vehicle galleries with upfront daily totals
+- book and pay via Flutterwave with 15-minute holds and auto-refunds on owner cancellation
+- switch any account to a host to upload up to 6 photos plus registration and insurance docs
+- manage listings, toggle availability, and track bookings and monthly revenue from the owner dashboard
+- review pending vehicles, registration/insurance documents, all listings, and bookings in the admin portal
+- explore the admin portal safely with 1-click Read-Only Demo Admin mode (enforced at the API layer)
+- recover accounts with a 6-digit OTP forgot-password flow
 
-## Live Demo Access
+## Stack
+React, Vite, Tailwind, Node, Express, MongoDB, ImageKit, Flutterwave
 
-Recruiters and reviewers can safely explore the Admin Portal without credentials:
-
-1. Open `/admin/login` on the running app.
-2. Click **"Try Demo Admin (Read-Only)"** below the sign-in form.
-3. Browse the platform overview stats, pending verification queue (including sample vehicle registration and insurance documents), all listings, and recent bookings.
-
-Demo Admin mode is gated server-side via `ENABLE_DEMO_ADMIN=true` and strictly enforced at the API layer — all `GET` endpoints work normally, while every mutating request (`POST`, `PUT`, `PATCH`, `DELETE`), media upload, password reset, and payment action returns `403 DEMO_READ_ONLY`.
-
-## Local Setup
-
-### 1. Backend (`server/`)
-
+## Running it locally
 ```bash
+# backend
 cd server
-cp .env.example .env
-# Fill in your MongoDB, JWT, ImageKit, Flutterwave, and Admin variables
 npm install
+cp .env.example .env
 npm run server
-```
 
-To optionally pre-seed the sandboxed Demo Admin account and non-sensitive sample pending listings (without touching existing data):
-
-```bash
-cd server
-node scripts/seedDemoData.js
-```
-
-### 2. Frontend (`client/`)
-
-```bash
+# frontend (in a new terminal)
 cd client
-cp .env.example .env
 npm install
+cp .env.example .env
 npm run dev
 ```
 
-## Key Features
+You will need your own API keys in `server/.env` and `client/.env`. Check each `.env.example` for the full list.
 
-- Date-range availability search and secure online car booking
-- Flutterwave payment integration with 15-minute booking holds and automatic cancellation refunds
-- Owner dashboard for multi-photo listings (up to 6 images), availability toggles, bookings, and monthly revenue
-- Admin verification portal for reviewing vehicle registration and insurance documents, all listings, and recent bookings
-- JWT authentication with 6-digit OTP password recovery and server-enforced Read-Only Demo Admin mode
+Built by Rex.
